@@ -1,1 +1,20 @@
-{"dataset": "spacejourney/sensory-public-itineraries", "source_endpoint": "https://spacejourney.app/wp-json/sj/v1/itineraries/community", "record_count": 9, "cities": ["CDMX", "Kyoto", "London", "Madrid", "Paris", "Roma"], "languages": ["en", "es", "pt"], "content_sha256": "8dffd3288c2fda4c", "updated_at_utc": "2026-12-13T22:31:09Z"}
+{
+  "dataset": "spacejourney/sensory-public-itineraries",
+  "source_endpoint": "https://spacejourney.app/wp-json/sj/v1/itineraries/community",
+  "record_count": 9,
+  "cities": [
+    "CDMX",
+    "Kyoto",
+    "London",
+    "Madrid",
+    "Paris",
+    "Roma"
+  ],
+  "languages": [
+    "en",
+    "es",
+    "pt"
+  ],
+  "content_sha256": "8dffd3288c2fda4c",
+  "updated_at_utc": "2026-12-13T22:31:09Z"
+}
