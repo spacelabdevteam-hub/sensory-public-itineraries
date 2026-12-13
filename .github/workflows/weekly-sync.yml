@@ -1,0 +1,58 @@
+name: Weekly Public Itineraries & Hugging Face Sync
+
+on:
+  schedule:
+    # Every Sunday at 15:00 UTC (10:00 AM COT)
+    - cron: "0 15 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-open-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync public contemplative itineraries from Space Journey API
+        run: python scripts/sync_public_itineraries.py
+
+      - name: Run privacy, moat-protection, and schema integrity tests
+        run: python tests/test_pipeline.py
+
+      - name: Commit weekly snapshot to GitHub if changed
+        id: git_commit
+        run: |
+          git config user.name "Space Journey Open Data Bot"
+          git config user.email "spacelab.devteam@gmail.com"
+          git add data/
+          if git diff --staged --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No new public itineraries detected this week."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            WEEK_TAG="sync-$(date -u +%Y-W%V)"
+            git commit -m "chore(data): weekly public itineraries sync (${WEEK_TAG})"
+            git push origin main
+            echo "week_tag=${WEEK_TAG}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push updated dataset to Hugging Face Hub
+        if: steps.git_commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: spacejourney/sensory-public-itineraries
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "HF_TOKEN not configured in GitHub Actions Secrets. Skipping Hugging Face push."
+            exit 0
+          fi
+          pip install --quiet --upgrade huggingface_hub
+          python scripts/push_to_hf.py
