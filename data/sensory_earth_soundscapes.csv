@@ -1,0 +1,39 @@
+record_id,country_iso,station_name,sensory_vibe,stream_protocol,canonical_earth_url,license
+sj-radio-6ced45883f,AR,Radio Nacional,pulse,https,https://spacejourney.app/earth/?country=AR&source=radio,CC-BY-4.0
+sj-radio-f9a209f34e,AT,Ö1,calm,https,https://spacejourney.app/earth/?country=AT&source=radio,CC-BY-4.0
+sj-radio-b69141de4d,BR,JB FM,pulse,https,https://spacejourney.app/earth/?country=BR&source=radio,CC-BY-4.0
+sj-radio-a5681003d6,CH,Radio Swiss Classic,calm,https,https://spacejourney.app/earth/?country=CH&source=radio,CC-BY-4.0
+sj-radio-843af88608,CH,Radio Swiss Jazz,roots,https,https://spacejourney.app/earth/?country=CH&source=radio,CC-BY-4.0
+sj-radio-90e28537c4,CH,Radio Swiss Pop,pulse,https,https://spacejourney.app/earth/?country=CH&source=radio,CC-BY-4.0
+sj-radio-27fd639068,CO,Caracol Radio,pulse,https,https://spacejourney.app/earth/?country=CO&source=radio,CC-BY-4.0
+sj-radio-7dae2a110e,DE,Bayern 2,pulse,https,https://spacejourney.app/earth/?country=DE&source=radio,CC-BY-4.0
+sj-radio-9df1c1c21d,DE,SWR2,calm,https,https://spacejourney.app/earth/?country=DE&source=radio,CC-BY-4.0
+sj-radio-811483d30c,DE,WDR 3,calm,https,https://spacejourney.app/earth/?country=DE&source=radio,CC-BY-4.0
+sj-radio-c51648f84e,DE,Deutschlandfunk,pulse,https,https://spacejourney.app/earth/?country=DE&source=radio,CC-BY-4.0
+sj-radio-6da8e9c7de,ES,RNE Radio Nacional,pulse,https,https://spacejourney.app/earth/?country=ES&source=radio,CC-BY-4.0
+sj-radio-5f937b6fc8,FR,France Inter,pulse,https,https://spacejourney.app/earth/?country=FR&source=radio,CC-BY-4.0
+sj-radio-bb44c73973,FR,France Musique,calm,https,https://spacejourney.app/earth/?country=FR&source=radio,CC-BY-4.0
+sj-radio-4675c0c650,FR,FIP,roots,https,https://spacejourney.app/earth/?country=FR&source=radio,CC-BY-4.0
+sj-radio-4e3a54bda8,FR,France Culture,pulse,https,https://spacejourney.app/earth/?country=FR&source=radio,CC-BY-4.0
+sj-radio-83ca25b4d1,GB,Classic FM,calm,https,https://spacejourney.app/earth/?country=GB&source=radio,CC-BY-4.0
+sj-radio-883e0cccc1,GB,BBC World Service,pulse,https,https://spacejourney.app/earth/?country=GB&source=radio,CC-BY-4.0
+sj-radio-1682e24474,GR,ERT Proto,pulse,https,https://spacejourney.app/earth/?country=GR&source=radio,CC-BY-4.0
+sj-radio-769b706e31,HU,Bartók Rádió,calm,https,https://spacejourney.app/earth/?country=HU&source=radio,CC-BY-4.0
+sj-radio-ba6d7fb399,IE,RTÉ Lyric FM,calm,https,https://spacejourney.app/earth/?country=IE&source=radio,CC-BY-4.0
+sj-radio-06c116b4b9,IE,RTÉ Radio 1,pulse,https,https://spacejourney.app/earth/?country=IE&source=radio,CC-BY-4.0
+sj-radio-4bad4af391,IS,RÚV Rás 1,pulse,https,https://spacejourney.app/earth/?country=IS&source=radio,CC-BY-4.0
+sj-radio-01f925f48b,IT,Rai Radio 3,calm,https,https://spacejourney.app/earth/?country=IT&source=radio,CC-BY-4.0
+sj-radio-7e783771ed,IT,Rai Radio 1,pulse,https,https://spacejourney.app/earth/?country=IT&source=radio,CC-BY-4.0
+sj-radio-017c43ec23,IT,Rai Radio 2,roots,https,https://spacejourney.app/earth/?country=IT&source=radio,CC-BY-4.0
+sj-radio-8092c1b488,JP,LISTEN.moe J-Pop,pulse,https,https://spacejourney.app/earth/?country=JP&source=radio,CC-BY-4.0
+sj-radio-1b0a6cc496,NL,NPO Radio 4,calm,https,https://spacejourney.app/earth/?country=NL&source=radio,CC-BY-4.0
+sj-radio-9b7048eebf,NL,NPO Radio 1,pulse,https,https://spacejourney.app/earth/?country=NL&source=radio,CC-BY-4.0
+sj-radio-8140b53932,NO,NRK Klassisk,calm,https,https://spacejourney.app/earth/?country=NO&source=radio,CC-BY-4.0
+sj-radio-e1a69bd425,NO,NRK P1,pulse,https,https://spacejourney.app/earth/?country=NO&source=radio,CC-BY-4.0
+sj-radio-b3048d2d78,PT,Antena 2,calm,https,https://spacejourney.app/earth/?country=PT&source=radio,CC-BY-4.0
+sj-radio-dc3f1f503e,PT,Antena 1,pulse,https,https://spacejourney.app/earth/?country=PT&source=radio,CC-BY-4.0
+sj-radio-6de3985506,RS,Radio Beograd 1,pulse,https,https://spacejourney.app/earth/?country=RS&source=radio,CC-BY-4.0
+sj-radio-65a66a229c,RS,Radio Beograd 2,calm,https,https://spacejourney.app/earth/?country=RS&source=radio,CC-BY-4.0
+sj-radio-358d1d4cf4,US,SomaFM Groove Salad,calm,https,https://spacejourney.app/earth/?country=US&source=radio,CC-BY-4.0
+sj-radio-40e67fa9fd,US,SomaFM Folk Forward,roots,https,https://spacejourney.app/earth/?country=US&source=radio,CC-BY-4.0
+sj-radio-5dd11335e6,US,NPR Program Stream,pulse,https,https://spacejourney.app/earth/?country=US&source=radio,CC-BY-4.0
