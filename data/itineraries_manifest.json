@@ -1,1 +1,38 @@
-{"dataset": "spacejourney/sensory-public-itineraries", "schema_version": "2.0.0", "source_endpoint": "https://spacejourney.app/wp-json/sj/v1/itineraries/community", "record_count": 9, "destinations": ["Cairo", "Kyoto", "London", "Madrid", "Mexico City", "Paris", "Rome"], "multi_destination_count": 1, "languages": ["en", "es", "pt"], "content_sha256": "06b6a515259e3bdd", "updated_at_utc": "2026-12-14T16:29:11Z"}
+{
+  "dataset": "spacejourney/sensory-public-itineraries",
+  "schema_version": "2.0.0",
+  "source_endpoint": "https://spacejourney.app/wp-json/sj/v1/itineraries/open-index",
+  "record_count": 117,
+  "destinations": [
+    "Amsterdam",
+    "Barichara",
+    "Berlin",
+    "Bogotá",
+    "Buenos Aires",
+    "Cairo",
+    "Coffee Triangle",
+    "Dortmund",
+    "Kyoto",
+    "London",
+    "Madrid",
+    "Mexico City",
+    "Moscow",
+    "Norway",
+    "Paris",
+    "Rome",
+    "Shenzhen",
+    "Sydney",
+    "Tokyo",
+    "Venice",
+    "Vienna",
+    "Villa de Leyva"
+  ],
+  "multi_destination_count": 14,
+  "languages": [
+    "en",
+    "es",
+    "pt"
+  ],
+  "content_sha256": "7a59ccf5108481ed",
+  "updated_at_utc": "2026-12-14T16:56:06Z"
+}
