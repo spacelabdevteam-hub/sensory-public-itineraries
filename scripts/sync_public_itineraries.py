@@ -56,7 +56,7 @@ PREP_DAY_RE = re.compile(
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"\+?\d[\d\s\-()]{7,}\d")
 AFFILIATE_PARAM_RE = re.compile(r"(affcid|marker|sub_id|trs|campaign_id)=", re.IGNORECASE)
-SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{4,40}$")
+SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{4,80}$")
 TEST_TITLE_RE = re.compile(
     r"(prueba\s+desde\s+node|smoke\s*test|debug\s+route|qa\s+test|lorem\s+ipsum)",
     re.IGNORECASE,
