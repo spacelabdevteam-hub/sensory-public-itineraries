@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Space Journey — Public Contemplative Itineraries Open-Data Sync (v2.0 AEO/Multi-Destination)
+Space Journey — Public Contemplative Itineraries Open-Data Sync (v2.2 Official Route URLs)
 Fetches publicly shared itineraries from Space Journey's REST API
 (auto-preferring /sj/v1/itineraries/open-index when live, falling back to /community),
 strips all PII and commercial/affiliate links, enriches semantic AEO metadata
-(multi-destination array, narrative_overview, interests, pacing_profile, direct public_itinerary_url),
+(multi-destination array, narrative_overview, interests, pacing_profile, official /ruta/ URLs),
 and writes deterministic JSONL + CSV snapshots for GitHub & Hugging Face.
 """
 
@@ -351,6 +351,11 @@ def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
     except (ValueError, TypeError):
         avg_db = None
 
+    route_base = {
+        "es": "https://spacejourney.app/ruta/",
+        "en": "https://spacejourney.app/en/my-travel-route/",
+        "pt": "https://spacejourney.app/pt-br/minha-rota-de-viagem/",
+    }[lang]
     planner_base = {
         "es": "https://spacejourney.app/planificador-de-viajes/",
         "en": "https://spacejourney.app/en/itinerary-planner/",
@@ -359,7 +364,7 @@ def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
 
     raw_token = str(raw.get("share_token") or "").strip()
     if raw_token and SAFE_TOKEN_RE.match(raw_token):
-        public_itinerary_url = f"{planner_base}?trip={raw_token}"
+        public_itinerary_url = f"{route_base}?trip={raw_token}"
     else:
         public_itinerary_url = planner_base
 

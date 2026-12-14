@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Automated privacy, moat-protection, and AEO schema integrity tests (v2.0) for
+Automated privacy, moat-protection, and AEO schema integrity tests (v2.2) for
 Space Journey Public Contemplative Itineraries & Sensory Earth datasets.
 """
 
@@ -67,7 +67,11 @@ def test_itineraries_dataset() -> None:
         assert isinstance(rec["destinations"], list) and len(rec["destinations"]) >= 1
         assert isinstance(rec["interests"], list) and len(rec["interests"]) >= 2
         assert len(rec["narrative_overview"]) >= 40, "narrative_overview too short"
-        assert rec["public_itinerary_url"].startswith("https://spacejourney.app/"), "Invalid public_itinerary_url"
+        assert rec["public_itinerary_url"].startswith((
+            "https://spacejourney.app/ruta/?trip=",
+            "https://spacejourney.app/en/my-travel-route/?trip=",
+            "https://spacejourney.app/pt-br/minha-rota-de-viagem/?trip=",
+        )), f"public_itinerary_url must point to official public route page, got: {rec['public_itinerary_url']}"
         assert rec["canonical_source_url"].startswith("https://spacejourney.app/"), "Invalid canonical_source_url"
         assert rec["duration_days"] == len(rec["days"])
         for d in rec["days"]:
@@ -92,5 +96,5 @@ def test_sensory_earth_dataset() -> None:
 if __name__ == "__main__":
     test_itineraries_dataset()
     test_sensory_earth_dataset()
-    print("ALL V2.0 SANITIZATION, MOAT-PROTECTION, AND AEO SCHEMA TESTS PASSED.")
+    print("ALL V2.2 SANITIZATION, MOAT-PROTECTION, AND AEO SCHEMA TESTS PASSED.")
     sys.exit(0)
