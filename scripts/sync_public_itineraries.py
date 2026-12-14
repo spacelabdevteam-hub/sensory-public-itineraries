@@ -57,25 +57,41 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"\+?\d[\d\s\-()]{7,}\d")
 AFFILIATE_PARAM_RE = re.compile(r"(affcid|marker|sub_id|trs|campaign_id)=", re.IGNORECASE)
 SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{4,40}$")
+TEST_TITLE_RE = re.compile(
+    r"(prueba\s+desde\s+node|smoke\s*test|debug\s+route|qa\s+test|lorem\s+ipsum)",
+    re.IGNORECASE,
+)
 
 KNOWN_DESTINATIONS: dict[str, tuple[str, ...]] = {
     "Rome": ("roma", "rome", "vatican", "coliseo", "coliseu", "panteón", "trevi", "borghese", "sant'angelo"),
     "Paris": ("parís", "paris", "sainte-chapelle", "sena", "seine", "orsay", "garnier", "eiffel", "catacumbas"),
     "London": ("londres", "london", "westminster", "kensington", "churchill", "cutty sark", "tower of london", "primrose hill"),
-    "Mexico City": ("cdmx", "ciudad de méxico", "mexico city", "templo mayor", "xochimilco", "coyoacán", "teotihuacán", "pujol"),
+    "Mexico City": ("cdmx", "ciudad de méxico", "ciudad de m\ufffdxico", "ciudad de mexico", "mexico city", "templo mayor", "xochimilco", "coyoacán", "teotihuacán", "pujol"),
     "Madrid": ("madrid", "prado", "jardín botánico", "retiro"),
     "Kyoto": ("kyoto", "kioto", "ryoan-ji", "arashiyama", "fushimi"),
     "New York": ("nueva york", "new york", "nyc", "manhattan", "brooklyn", "central park"),
     "Miami": ("miami", "wynwood", "vizcaya", "everglades"),
     "Cairo": ("el cairo", "cairo", "guiza", "giza", "keops"),
     "Bogotá": ("bogotá", "bogota", "monserrate", "candelaria"),
+    "Villa de Leyva": ("villa de leyva",),
+    "Barichara": ("barichara",),
+    "Coffee Triangle": ("coffee triangle", "eje cafetero", "salento", "cocora"),
     "Medellín": ("medellín", "medellin", "comuna 13"),
     "Cartagena": ("cartagena", "getsemaní", "getsemani"),
+    "Amsterdam": ("ámsterdam", "amsterdam"),
+    "Berlin": ("berlín", "berlin"),
+    "Vienna": ("viena", "vienna"),
+    "Buenos Aires": ("buenos aires",),
     "Barcelona": ("barcelona", "sagrada familia", "gòtic", "gaudí"),
     "Lisbon": ("lisboa", "lisbon", "alfama", "belém"),
     "Florence": ("florencia", "florence", "uffizi"),
     "Venice": ("venecia", "venice", "san marco"),
     "Tokyo": ("tokio", "tokyo", "shibuya", "asakusa"),
+    "Sydney": ("sídney", "sydney"),
+    "Shenzhen": ("shenzhen",),
+    "Dortmund": ("dortmund",),
+    "Moscow": ("moscú", "moscow"),
+    "Norway": ("noruega", "norway", "oslo", "bergen"),
 }
 
 INTEREST_KEYWORDS: dict[str, tuple[str, ...]] = {
@@ -175,16 +191,19 @@ def city_slug(city: str) -> str:
 
 def extract_destinations(primary_city: str, title: str, clean_days: list[dict[str, Any]]) -> list[str]:
     found: list[str] = []
-    primary_low = primary_city.strip().lower()
+    primary_clean = primary_city.replace("\ufffd", "é").strip()
+    primary_low = primary_clean.lower()
+
     primary_canonical = None
     for canon, aliases in KNOWN_DESTINATIONS.items():
         if primary_low == canon.lower() or any(a == primary_low for a in aliases):
             primary_canonical = canon
             break
-    found.append(primary_canonical or primary_city.strip())
+    if primary_canonical:
+        found.append(primary_canonical)
 
     corpus = " ".join(
-        [title]
+        [primary_clean, title]
         + [d["day_title"] for d in clean_days]
         + [s["title"] for d in clean_days for s in d["stops"]]
     ).lower()
@@ -194,6 +213,9 @@ def extract_destinations(primary_city: str, title: str, clean_days: list[dict[st
             continue
         if any(re.search(r"\b" + re.escape(alias) + r"\b", corpus) for alias in aliases):
             found.append(canon)
+
+    if not found:
+        found.append(primary_clean)
     return found
 
 
@@ -258,7 +280,7 @@ def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
 
     title = strip_pii(raw.get("title"), 180)
     city = strip_pii(raw.get("city") or raw.get("destination"), 80)
-    if not title or not city:
+    if not title or not city or TEST_TITLE_RE.search(title):
         return None
 
     raw_days = raw.get("days") or []
