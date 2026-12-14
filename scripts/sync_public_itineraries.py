@@ -11,12 +11,14 @@ and writes deterministic JSONL + CSV snapshots for GitHub & Hugging Face.
 from __future__ import annotations
 
 import csv
+import gzip
 import hashlib
 import html
 import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -400,24 +402,31 @@ def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
 
 def fetch_raw_itineraries() -> tuple[str, list[dict[str, Any]]]:
     for candidate_url in (OPEN_INDEX_API, COMMUNITY_API):
-        try:
-            req = urllib.request.Request(
-                candidate_url,
-                headers={
-                    "User-Agent": "SpaceJourney-OpenDataSync/2.0 (+https://spacejourney.app)",
-                    "Accept": "application/json",
-                },
-            )
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-            if isinstance(payload, list) and payload:
-                return candidate_url, payload
-            if isinstance(payload, dict):
-                items = payload.get("itineraries") or payload.get("items") or []
-                if items:
-                    return candidate_url, items
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError):
-            continue
+        for attempt in range(1, 4):
+            try:
+                req = urllib.request.Request(
+                    candidate_url,
+                    headers={
+                        "User-Agent": "Mozilla/5.0 (compatible; SpaceJourneyOpenData/2.2; +https://spacejourney.app)",
+                        "Accept": "application/json",
+                        "Accept-Encoding": "gzip",
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=45) as resp:
+                    raw_bytes = resp.read()
+                    if resp.headers.get("Content-Encoding", "").lower() == "gzip" or raw_bytes[:2] == b"\x1f\x8b":
+                        raw_bytes = gzip.decompress(raw_bytes)
+                    payload = json.loads(raw_bytes.decode("utf-8"))
+                if isinstance(payload, list) and payload:
+                    return candidate_url, payload
+                if isinstance(payload, dict):
+                    items = payload.get("itineraries") or payload.get("items") or []
+                    if items:
+                        return candidate_url, items
+            except Exception as exc:
+                print(f"[warn] {candidate_url} attempt {attempt} failed: {exc}", file=sys.stderr)
+                if attempt < 3:
+                    time.sleep(3 * attempt)
     return COMMUNITY_API, []
 
 
