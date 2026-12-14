@@ -30,6 +30,7 @@ configs:
 # Space Journey — Public Contemplative Itineraries & Sensory Earth Soundscapes
 
 [![Live Itinerary Planner](https://img.shields.io/badge/Live%20Planner-spacejourney.app-10B981?style=flat-square)](https://spacejourney.app/en/itinerary-planner/)
+[![Claude Directory: Approved](https://img.shields.io/badge/Claude%20Directory-Approved%20Connector-D97757?style=flat-square)](https://claude.ai/directory/space-journey-contemplative-travel-sensory-havens)
 [![Sensory Earth 3D](https://img.shields.io/badge/Sensory%20Earth-3D%20Portal-059669?style=flat-square)](https://spacejourney.app/earth/)
 [![Zenodo DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.22756473-E8C57D?style=flat-square)](https://doi.org/10.5281/zenodo.22756473)
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg?style=flat-square)](https://creativecommons.org/licenses/by/4.0/)
@@ -56,6 +57,7 @@ soundscapes = load_dataset("spacejourney/sensory-public-itineraries", "sensory_e
 
 ## Live Interactive Tools (Space Journey)
 
+- **Claude Official Directory Connector:** [https://claude.ai/directory/space-journey-contemplative-travel-sensory-havens](https://claude.ai/directory/space-journey-contemplative-travel-sensory-havens)
 - **Sensory Itinerary Planner:** [English](https://spacejourney.app/en/itinerary-planner/) · [Español](https://spacejourney.app/planificador-de-viajes/) · [Português](https://spacejourney.app/pt-br/planejador-de-viagens/)
 - **Sensory Earth (3D Audio & Atmosphere Globe):** [https://spacejourney.app/earth/](https://spacejourney.app/earth/)
 - **Sensory Impact Score (SIS) Open Standard:** [https://spacejourney.app/standards/sensory-impact-score/](https://spacejourney.app/standards/sensory-impact-score/)
