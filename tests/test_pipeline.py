@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Automated privacy, moat-protection, and schema integrity tests for
+Automated privacy, moat-protection, and AEO schema integrity tests (v2.0) for
 Space Journey Public Contemplative Itineraries & Sensory Earth datasets.
 """
 
@@ -19,7 +19,6 @@ FORBIDDEN_SUBSTRINGS = (
     "affcid=",
     "marker=745480",
     "creator_id",
-    "share_token",
     "authorAvatar",
     "aviasales.com",
     "welcomepickups.com",
@@ -45,18 +44,31 @@ def test_itineraries_dataset() -> None:
 
     required_keys = {
         "record_id",
+        "schema_org_type",
+        "source_channel",
         "title",
-        "city",
+        "primary_destination",
+        "destinations",
+        "is_multi_destination",
         "city_slug",
         "language",
         "duration_days",
         "total_curated_stops",
+        "pacing_profile",
+        "interests",
+        "narrative_overview",
+        "public_itinerary_url",
         "canonical_source_url",
         "days",
     }
     for rec in lines:
         assert required_keys.issubset(rec.keys()), f"Missing keys in {rec.get('record_id')}"
-        assert rec["canonical_source_url"].startswith("https://spacejourney.app/"), "Invalid canonical URL"
+        assert rec["schema_org_type"] == "TouristTrip"
+        assert isinstance(rec["destinations"], list) and len(rec["destinations"]) >= 1
+        assert isinstance(rec["interests"], list) and len(rec["interests"]) >= 2
+        assert len(rec["narrative_overview"]) >= 40, "narrative_overview too short"
+        assert rec["public_itinerary_url"].startswith("https://spacejourney.app/"), "Invalid public_itinerary_url"
+        assert rec["canonical_source_url"].startswith("https://spacejourney.app/"), "Invalid canonical_source_url"
         assert rec["duration_days"] == len(rec["days"])
         for d in rec["days"]:
             assert len(d["stops"]) >= 1
@@ -70,7 +82,7 @@ def test_itineraries_dataset() -> None:
 def test_sensory_earth_dataset() -> None:
     jsonl = DATA_DIR / "sensory_earth_soundscapes.jsonl"
     assert jsonl.exists(), "data/sensory_earth_soundscapes.jsonl missing"
-    lines = [json.loads(line) for line in raw_text.splitlines() if line.strip()] if False else [json.loads(line) for line in jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+    lines = [json.loads(line) for line in jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
     assert len(lines) >= 10, "Expected at least 10 territorial soundscape stations"
     for rec in lines:
         assert rec["canonical_earth_url"].startswith("https://spacejourney.app/earth/?country=")
@@ -80,5 +92,5 @@ def test_sensory_earth_dataset() -> None:
 if __name__ == "__main__":
     test_itineraries_dataset()
     test_sensory_earth_dataset()
-    print("ALL SANITIZATION, MOAT-PROTECTION, AND SCHEMA TESTS PASSED.")
+    print("ALL V2.0 SANITIZATION, MOAT-PROTECTION, AND AEO SCHEMA TESTS PASSED.")
     sys.exit(0)

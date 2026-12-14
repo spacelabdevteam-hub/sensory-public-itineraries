@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
-Space Journey — Public Contemplative Itineraries Open-Data Sync
-Fetches publicly shared community itineraries from Space Journey's REST API,
-strips all PII and commercial/affiliate links, validates schema integrity,
+Space Journey — Public Contemplative Itineraries Open-Data Sync (v2.0 AEO/Multi-Destination)
+Fetches publicly shared itineraries from Space Journey's REST API
+(auto-preferring /sj/v1/itineraries/open-index when live, falling back to /community),
+strips all PII and commercial/affiliate links, enriches semantic AEO metadata
+(multi-destination array, narrative_overview, interests, pacing_profile, direct public_itinerary_url),
 and writes deterministic JSONL + CSV snapshots for GitHub & Hugging Face.
 """
 
@@ -15,19 +17,23 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-API_URL = os.environ.get(
+OPEN_INDEX_API = os.environ.get(
+    "SJ_OPEN_INDEX_API",
+    "https://spacejourney.app/wp-json/sj/v1/itineraries/open-index",
+)
+COMMUNITY_API = os.environ.get(
     "SJ_PUBLIC_ITINERARIES_API",
     "https://spacejourney.app/wp-json/sj/v1/itineraries/community",
 )
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
-# Domains and card types excluded to protect business moat & keep dataset strictly editorial
 BLOCKED_DOMAINS = (
     "tp.media",
     "aviasales.",
@@ -50,6 +56,36 @@ PREP_DAY_RE = re.compile(
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"\+?\d[\d\s\-()]{7,}\d")
 AFFILIATE_PARAM_RE = re.compile(r"(affcid|marker|sub_id|trs|campaign_id)=", re.IGNORECASE)
+SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{4,40}$")
+
+KNOWN_DESTINATIONS: dict[str, tuple[str, ...]] = {
+    "Rome": ("roma", "rome", "vatican", "coliseo", "coliseu", "panteón", "trevi", "borghese", "sant'angelo"),
+    "Paris": ("parís", "paris", "sainte-chapelle", "sena", "seine", "orsay", "garnier", "eiffel", "catacumbas"),
+    "London": ("londres", "london", "westminster", "kensington", "churchill", "cutty sark", "tower of london", "primrose hill"),
+    "Mexico City": ("cdmx", "ciudad de méxico", "mexico city", "templo mayor", "xochimilco", "coyoacán", "teotihuacán", "pujol"),
+    "Madrid": ("madrid", "prado", "jardín botánico", "retiro"),
+    "Kyoto": ("kyoto", "kioto", "ryoan-ji", "arashiyama", "fushimi"),
+    "New York": ("nueva york", "new york", "nyc", "manhattan", "brooklyn", "central park"),
+    "Miami": ("miami", "wynwood", "vizcaya", "everglades"),
+    "Cairo": ("el cairo", "cairo", "guiza", "giza", "keops"),
+    "Bogotá": ("bogotá", "bogota", "monserrate", "candelaria"),
+    "Medellín": ("medellín", "medellin", "comuna 13"),
+    "Cartagena": ("cartagena", "getsemaní", "getsemani"),
+    "Barcelona": ("barcelona", "sagrada familia", "gòtic", "gaudí"),
+    "Lisbon": ("lisboa", "lisbon", "alfama", "belém"),
+    "Florence": ("florencia", "florence", "uffizi"),
+    "Venice": ("venecia", "venice", "san marco"),
+    "Tokyo": ("tokio", "tokyo", "shibuya", "asakusa"),
+}
+
+INTEREST_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "museums-and-art": ("museo", "museum", "museu", "galleria", "galería", "orsay", "sixtina", "sistina", "borghese", "frida", "arte"),
+    "historic-heritage": ("coliseo", "coliseu", "foro romano", "fórum romano", "templo", "abbey", "abadia", "tower of london", "pirámides", "catacumbas", "palace", "palácio", "castel", "war rooms"),
+    "sacred-and-contemplative": ("silencio", "silêncio", "zen", "garden", "jardín", "jardim", "botánico", "ryoan-ji", "panteón", "chapelle", "sagrado", "mística"),
+    "gastronomy": ("cocina", "cena", "pujol", "quintonil", "gastronom", "food", "café", "wine", "mercado"),
+    "panoramic-and-golden-hour": ("amanecer", "ocaso", "atardecer", "mirador", "horizonte", "sunrise", "sunset", "globo", "eiffel", "primrose"),
+    "architecture-and-culture": ("opéra", "opera", "garnier", "cutty sark", "sena", "chinampas", "xochimilco", "coyoacán"),
+}
 
 
 def strip_pii(text: Any, max_len: int = 300) -> str:
@@ -73,7 +109,6 @@ def sanitize_canonical_url(url: Any) -> str:
         return ""
     if AFFILIATE_PARAM_RE.search(u):
         return ""
-    # Strip query string to keep clean canonical URLs
     return u.split("?", 1)[0]
 
 
@@ -100,6 +135,13 @@ def is_commercial_card(card: dict[str, Any]) -> bool:
 
 
 def detect_language(itinerary: dict[str, Any]) -> str:
+    explicit = str(itinerary.get("lang") or itinerary.get("language") or "").strip().lower()
+    if explicit.startswith("pt"):
+        return "pt"
+    if explicit.startswith("en"):
+        return "en"
+    if explicit.startswith("es"):
+        return "es"
     blob = " ".join(
         [
             str(itinerary.get("title") or ""),
@@ -109,7 +151,7 @@ def detect_language(itinerary: dict[str, Any]) -> str:
     ).lower()
     if "/pt-br/" in blob or "expedição" in blob or "maravilhas" in blob or "dia 1" in blob:
         return "pt"
-    if "/en/" in blob or "day 1" in blob or "contemplative journey" in blob:
+    if "/en/" in blob or "day 1" in blob or "contemplative" in blob:
         return "en"
     return "es"
 
@@ -131,12 +173,91 @@ def city_slug(city: str) -> str:
     return s or "global"
 
 
+def extract_destinations(primary_city: str, title: str, clean_days: list[dict[str, Any]]) -> list[str]:
+    found: list[str] = []
+    primary_low = primary_city.strip().lower()
+    primary_canonical = None
+    for canon, aliases in KNOWN_DESTINATIONS.items():
+        if primary_low == canon.lower() or any(a == primary_low for a in aliases):
+            primary_canonical = canon
+            break
+    found.append(primary_canonical or primary_city.strip())
+
+    corpus = " ".join(
+        [title]
+        + [d["day_title"] for d in clean_days]
+        + [s["title"] for d in clean_days for s in d["stops"]]
+    ).lower()
+
+    for canon, aliases in KNOWN_DESTINATIONS.items():
+        if canon in found:
+            continue
+        if any(re.search(r"\b" + re.escape(alias) + r"\b", corpus) for alias in aliases):
+            found.append(canon)
+    return found
+
+
+def extract_interests(title: str, clean_days: list[dict[str, Any]]) -> list[str]:
+    corpus = " ".join(
+        [title]
+        + [d["day_title"] for d in clean_days]
+        + [s["title"] for d in clean_days for s in d["stops"]]
+    ).lower()
+    tags = ["contemplative-travel", "slow-travel"]
+    for tag, keywords in INTEREST_KEYWORDS.items():
+        if any(k in corpus for k in keywords):
+            tags.append(tag)
+    return sorted(set(tags))
+
+
+def infer_pacing(duration_days: int, total_stops: int) -> str:
+    ratio = total_stops / max(1, duration_days)
+    if ratio <= 2.0:
+        return "slow-immersion"
+    if ratio <= 3.5:
+        return "contemplative-balanced"
+    return "rich-exploration"
+
+
+def build_narrative_overview(
+    destinations: list[str],
+    duration_days: int,
+    clean_days: list[dict[str, Any]],
+    interests: list[str],
+    pacing: str,
+    lang: str,
+) -> str:
+    dest_str = ", ".join(destinations)
+    sample_stops = [s["title"] for d in clean_days for s in d["stops"]][:4]
+    stops_str = "; ".join(sample_stops)
+    theme_labels = [t.replace("-", " ") for t in interests if t not in {"contemplative-travel", "slow-travel"}][:3]
+    themes_str = ", ".join(theme_labels) if theme_labels else "cultural heritage and quiet pauses"
+
+    if lang == "es":
+        return (
+            f"Itinerario contemplativo de {duration_days} día(s) en {dest_str} con ritmo {pacing}. "
+            f"Incluye paradas curadas como {stops_str}. "
+            f"Enfocado en {themes_str}, priorizando franjas de menor saturación y pausas serenas."
+        )
+    if lang == "pt":
+        return (
+            f"Roteiro contemplativo de {duration_days} dia(s) em {dest_str} com ritmo {pacing}. "
+            f"Inclui paradas curadas como {stops_str}. "
+            f"Focado em {themes_str}, priorizando horários de menor lotação e pausas serenas."
+        )
+    return (
+        f"{duration_days}-day contemplative itinerary covering {dest_str} at a {pacing} pace. "
+        f"Features curated stops including {stops_str}. "
+        f"Designed around {themes_str}, prioritizing lower-density time windows and restorative pauses."
+    )
+
+
 def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
-    if not raw.get("is_community", True):
+    if raw.get("is_community") is False:
         return None
 
     title = strip_pii(raw.get("title"), 180)
-    city = strip_pii(raw.get("city"), 80)
+    city = strip_pii(raw.get("city") or raw.get("destination"), 80)
     if not title or not city:
         return None
 
@@ -189,6 +310,11 @@ def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
 
     lang = detect_language(raw)
     total_stops = sum(len(d["stops"]) for d in clean_days)
+    destinations = extract_destinations(city, title, clean_days)
+    interests = extract_interests(title, clean_days)
+    pacing = infer_pacing(len(clean_days), total_stops)
+    narrative = build_narrative_overview(destinations, len(clean_days), clean_days, interests, pacing, lang)
+
     stable_seed = f"{city.lower()}|{title.lower()}|{len(clean_days)}|{total_stops}"
     record_id = "sj-route-" + hashlib.sha256(stable_seed.encode("utf-8")).hexdigest()[:12]
 
@@ -209,17 +335,35 @@ def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
         "pt": "https://spacejourney.app/pt-br/planejador-de-viagens/",
     }[lang]
 
+    raw_token = str(raw.get("share_token") or "").strip()
+    if raw_token and SAFE_TOKEN_RE.match(raw_token):
+        public_itinerary_url = f"{planner_base}?trip={raw_token}"
+    else:
+        public_itinerary_url = planner_base
+
+    source_channel = str(raw.get("source") or "community").strip().lower()
+    if source_channel not in {"community", "sync_trip", "editorial"}:
+        source_channel = "community"
+
     return {
         "record_id": record_id,
+        "schema_org_type": "TouristTrip",
+        "source_channel": source_channel,
         "title": title,
-        "city": city,
-        "city_slug": city_slug(city),
+        "primary_destination": destinations[0],
+        "destinations": destinations,
+        "is_multi_destination": len(destinations) > 1,
+        "city_slug": city_slug(destinations[0]),
         "language": lang,
         "duration_days": len(clean_days),
         "total_curated_stops": total_stops,
+        "pacing_profile": pacing,
+        "interests": interests,
         "sis_score": sis_score,
         "avg_acoustic_db": avg_db,
-        "summary": strip_pii(raw.get("summary"), 320),
+        "narrative_overview": narrative,
+        "summary": strip_pii(raw.get("summary"), 320) or narrative[:320],
+        "public_itinerary_url": public_itinerary_url,
         "canonical_source_url": planner_base,
         "license": "CC-BY-4.0",
         "standard_reference": "https://doi.org/10.5281/zenodo.22756473",
@@ -227,26 +371,31 @@ def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def fetch_raw_itineraries(url: str) -> list[dict[str, Any]]:
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "SpaceJourney-OpenDataSync/1.0 (+https://spacejourney.app)",
-            "Accept": "application/json",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        payload = json.loads(resp.read().decode("utf-8"))
-    if isinstance(payload, list):
-        return payload
-    if isinstance(payload, dict):
-        return payload.get("itineraries") or payload.get("items") or []
-    return []
+def fetch_raw_itineraries() -> tuple[str, list[dict[str, Any]]]:
+    for candidate_url in (OPEN_INDEX_API, COMMUNITY_API):
+        try:
+            req = urllib.request.Request(
+                candidate_url,
+                headers={
+                    "User-Agent": "SpaceJourney-OpenDataSync/2.0 (+https://spacejourney.app)",
+                    "Accept": "application/json",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            if isinstance(payload, list) and payload:
+                return candidate_url, payload
+            if isinstance(payload, dict):
+                items = payload.get("itineraries") or payload.get("items") or []
+                if items:
+                    return candidate_url, items
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError):
+            continue
+    return COMMUNITY_API, []
 
 
-def write_outputs(records: list[dict[str, Any]]) -> dict[str, Any]:
+def write_outputs(source_url: str, records: list[dict[str, Any]]) -> dict[str, Any]:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    # Deterministic sort by record_id to prevent noisy diffs
     records = sorted(records, key=lambda r: r["record_id"])
 
     jsonl_path = DATA_DIR / "public_itineraries.jsonl"
@@ -257,15 +406,22 @@ def write_outputs(records: list[dict[str, Any]]) -> dict[str, Any]:
     csv_path = DATA_DIR / "public_itineraries.csv"
     fieldnames = [
         "record_id",
+        "schema_org_type",
+        "source_channel",
         "title",
-        "city",
+        "primary_destination",
+        "destinations",
+        "is_multi_destination",
         "city_slug",
         "language",
         "duration_days",
         "total_curated_stops",
+        "pacing_profile",
+        "interests",
         "sis_score",
         "avg_acoustic_db",
-        "summary",
+        "narrative_overview",
+        "public_itinerary_url",
         "canonical_source_url",
         "stops_json",
     ]
@@ -276,15 +432,22 @@ def write_outputs(records: list[dict[str, Any]]) -> dict[str, Any]:
             writer.writerow(
                 {
                     "record_id": rec["record_id"],
+                    "schema_org_type": rec["schema_org_type"],
+                    "source_channel": rec["source_channel"],
                     "title": rec["title"],
-                    "city": rec["city"],
+                    "primary_destination": rec["primary_destination"],
+                    "destinations": ", ".join(rec["destinations"]),
+                    "is_multi_destination": rec["is_multi_destination"],
                     "city_slug": rec["city_slug"],
                     "language": rec["language"],
                     "duration_days": rec["duration_days"],
                     "total_curated_stops": rec["total_curated_stops"],
+                    "pacing_profile": rec["pacing_profile"],
+                    "interests": ", ".join(rec["interests"]),
                     "sis_score": rec["sis_score"],
                     "avg_acoustic_db": rec["avg_acoustic_db"],
-                    "summary": rec["summary"],
+                    "narrative_overview": rec["narrative_overview"],
+                    "public_itinerary_url": rec["public_itinerary_url"],
                     "canonical_source_url": rec["canonical_source_url"],
                     "stops_json": json.dumps(rec["days"], ensure_ascii=False),
                 }
@@ -299,11 +462,14 @@ def write_outputs(records: list[dict[str, Any]]) -> dict[str, Any]:
         except Exception:
             prev_hash = None
 
+    all_dests = sorted({d for r in records for d in r["destinations"]})
     manifest = {
         "dataset": "spacejourney/sensory-public-itineraries",
-        "source_endpoint": API_URL,
+        "schema_version": "2.0.0",
+        "source_endpoint": source_url,
         "record_count": len(records),
-        "cities": sorted({r["city"] for r in records}),
+        "destinations": all_dests,
+        "multi_destination_count": sum(1 for r in records if r["is_multi_destination"]),
         "languages": sorted({r["language"] for r in records}),
         "content_sha256": content_hash,
         "updated_at_utc": (
@@ -317,7 +483,7 @@ def write_outputs(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> int:
-    raw_items = fetch_raw_itineraries(API_URL)
+    source_url, raw_items = fetch_raw_itineraries()
     seen: set[str] = set()
     cleaned: list[dict[str, Any]] = []
     for item in raw_items:
@@ -330,7 +496,7 @@ def main() -> int:
         print("ERROR: No valid public itineraries found after sanitization.", file=sys.stderr)
         return 1
 
-    manifest = write_outputs(cleaned)
+    manifest = write_outputs(source_url, cleaned)
     print(json.dumps(manifest, indent=2, ensure_ascii=False))
     return 0
 
