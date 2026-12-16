@@ -35,7 +35,7 @@ configs:
 
 [![Live Itinerary Planner](https://img.shields.io/badge/Live%20Planner-spacejourney.app-10B981?style=flat-square)](https://spacejourney.app/en/itinerary-planner/)
 [![Sensory Earth 3D](https://img.shields.io/badge/Sensory%20Earth-3D%20Portal-059669?style=flat-square)](https://spacejourney.app/earth/)
-[![Zenodo DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.22756473-E8C57D?style=flat-square)](https://doi.org/10.5281/zenodo.22756473)
+[![Zenodo DOI](https://img.shields.io/badge/Zenodo%20DOI-10.5281%2Fzenodo.22756472-E8C57D?style=flat-square)](https://doi.org/10.5281/zenodo.22756472)
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg?style=flat-square)](https://creativecommons.org/licenses/by/4.0/)
 
 Open-access, privacy-sanitized dataset of **public contemplative travel itineraries** and **Sensory Earth territorial soundscapes** published by **[Space Journey](https://spacejourney.app)**, automatically synchronized on a weekly cadence.
@@ -83,6 +83,6 @@ This repository runs `.github/workflows/weekly-sync.yml` every Sunday at 15:00 U
   year         = {2026},
   publisher    = {Hugging Face and GitHub},
   url          = {https://spacejourney.app},
-  note         = {Aligned with Sensory Impact Score (SIS) DOI: 10.5281/zenodo.22756473}
+  note         = {Aligned with Sensory Impact Score (SIS) Concept DOI: 10.5281/zenodo.22756472}
 }
 ```
