@@ -2,7 +2,7 @@
   "dataset": "spacejourney/sensory-public-itineraries",
   "schema_version": "2.0.0",
   "source_endpoint": "https://spacejourney.app/wp-json/sj/v1/itineraries/open-index",
-  "record_count": 117,
+  "record_count": 119,
   "destinations": [
     "Amsterdam",
     "Barichara",
@@ -13,6 +13,7 @@
     "Coffee Triangle",
     "Dortmund",
     "Kyoto",
+    "Lisbon",
     "London",
     "Madrid",
     "Mexico City",
@@ -33,6 +34,6 @@
     "es",
     "pt"
   ],
-  "content_sha256": "fed3cedf5ea20b0e",
-  "updated_at_utc": "2026-12-14T17:48:51Z"
+  "content_sha256": "7ebed3ecbd5086f6",
+  "updated_at_utc": "2026-12-20T18:59:56Z"
 }
