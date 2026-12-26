@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Space Journey — Public Contemplative Itineraries Open-Data Sync (v2.2 Official Route URLs)
+Space Journey — Public Contemplative Itineraries Open-Data Sync (v2.3 Hygiene + Official Route URLs)
 Fetches publicly shared itineraries from Space Journey's REST API
 (auto-preferring /sj/v1/itineraries/open-index when live, falling back to /community),
 strips all PII and commercial/affiliate links, enriches semantic AEO metadata
@@ -36,6 +36,7 @@ COMMUNITY_API = os.environ.get(
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
+# Domains and card types excluded to protect business moat & keep dataset strictly editorial
 BLOCKED_DOMAINS = (
     "tp.media",
     "aviasales.",
@@ -59,9 +60,37 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"\+?\d[\d\s\-()]{7,}\d")
 AFFILIATE_PARAM_RE = re.compile(r"(affcid|marker|sub_id|trs|campaign_id)=", re.IGNORECASE)
 SAFE_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{4,80}$")
+
+# Canonical destination lexicon for accurate multi-destination extraction
 TEST_TITLE_RE = re.compile(
     r"(prueba\s+desde\s+node|smoke\s*test|debug\s+route|qa\s+test|lorem\s+ipsum)",
     re.IGNORECASE,
+)
+
+EXCLUDED_TEST_TOKENS = {
+    "sj-paris-3d",
+    "sj-londres-3d",
+    "sj-cdmx-3d",
+    "sj-1a0c9447",
+    "sj-92cce74b",
+    "sj-6b83cf51",
+    "sj-4abf6c3f",
+    "sj-6327ccd9",
+}
+
+PLACEHOLDER_STOP_RE = re.compile(
+    r"(templo\s+o\s+parque\s+en\s+|santuario\s+de\s+luz\s+y\s+belleza\s+matutina|\ufffd)",
+    re.IGNORECASE,
+)
+
+# Stop titles that contain another city's name as a local landmark (avoid false multi-destination tags)
+FALSE_FRIEND_PHRASES = (
+    "huerto roma",
+    "colonia roma",
+    "roma norte",
+    "roma sur",
+    "kyoto garden",
+    "little venice",
 )
 
 KNOWN_DESTINATIONS: dict[str, tuple[str, ...]] = {
@@ -69,7 +98,7 @@ KNOWN_DESTINATIONS: dict[str, tuple[str, ...]] = {
     "Paris": ("parís", "paris", "sainte-chapelle", "sena", "seine", "orsay", "garnier", "eiffel", "catacumbas"),
     "London": ("londres", "london", "westminster", "kensington", "churchill", "cutty sark", "tower of london", "primrose hill"),
     "Mexico City": ("cdmx", "ciudad de méxico", "ciudad de m\ufffdxico", "ciudad de mexico", "mexico city", "templo mayor", "xochimilco", "coyoacán", "teotihuacán", "pujol"),
-    "Madrid": ("madrid", "prado", "jardín botánico", "retiro"),
+    "Madrid": ("madrid", "museo del prado", "real jardín botánico", "parque del retiro"),
     "Kyoto": ("kyoto", "kioto", "ryoan-ji", "arashiyama", "fushimi"),
     "New York": ("nueva york", "new york", "nyc", "manhattan", "brooklyn", "central park"),
     "Miami": ("miami", "wynwood", "vizcaya", "everglades"),
@@ -209,6 +238,8 @@ def extract_destinations(primary_city: str, title: str, clean_days: list[dict[st
         + [d["day_title"] for d in clean_days]
         + [s["title"] for d in clean_days for s in d["stops"]]
     ).lower()
+    for phrase in FALSE_FRIEND_PHRASES:
+        corpus = corpus.replace(phrase, " ")
 
     for canon, aliases in KNOWN_DESTINATIONS.items():
         if canon in found:
@@ -280,6 +311,14 @@ def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
     if raw.get("is_community") is False:
         return None
 
+    raw_token_check = str(raw.get("share_token") or "").strip()
+    if raw_token_check in EXCLUDED_TEST_TOKENS:
+        return None
+
+    raw_blob_check = str(raw.get("title") or "") + " " + json.dumps(raw.get("days") or [], ensure_ascii=False)
+    if PLACEHOLDER_STOP_RE.search(raw_blob_check):
+        return None
+
     title = strip_pii(raw.get("title"), 180)
     city = strip_pii(raw.get("city") or raw.get("destination"), 80)
     if not title or not city or TEST_TITLE_RE.search(title):
@@ -345,13 +384,19 @@ def sanitize_itinerary(raw: dict[str, Any]) -> dict[str, Any] | None:
     sis_raw = raw.get("sisScore")
     decibels_raw = raw.get("avgDecibels")
     try:
-        sis_score = round(float(sis_raw), 2) if sis_raw is not None else None
+        sis_val = round(float(sis_raw), 2) if sis_raw is not None else None
     except (ValueError, TypeError):
-        sis_score = None
+        sis_val = None
     try:
-        avg_db = round(float(decibels_raw), 1) if decibels_raw is not None else None
+        db_val = round(float(decibels_raw), 1) if decibels_raw is not None else None
     except (ValueError, TypeError):
-        avg_db = None
+        db_val = None
+    # Strip legacy WP endpoint constant fallback (9.2 / 38.0) when no real measurement exists
+    if sis_val == 9.2 and db_val == 38.0:
+        sis_score, avg_db = None, None
+    else:
+        sis_score = sis_val if (sis_val is not None and sis_val > 0) else None
+        avg_db = db_val if (db_val is not None and db_val > 0) else None
 
     route_base = {
         "es": "https://spacejourney.app/ruta/",
@@ -407,7 +452,7 @@ def fetch_raw_itineraries() -> tuple[str, list[dict[str, Any]]]:
                 req = urllib.request.Request(
                     candidate_url,
                     headers={
-                        "User-Agent": "Mozilla/5.0 (compatible; SpaceJourneyOpenData/2.2; +https://spacejourney.app)",
+                        "User-Agent": "Mozilla/5.0 (compatible; SpaceJourneyOpenData/2.3; +https://spacejourney.app)",
                         "Accept": "application/json",
                         "Accept-Encoding": "gzip",
                     },
