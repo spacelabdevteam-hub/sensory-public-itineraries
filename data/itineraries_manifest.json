@@ -2,14 +2,13 @@
   "dataset": "spacejourney/sensory-public-itineraries",
   "schema_version": "2.0.0",
   "source_endpoint": "https://spacejourney.app/wp-json/sj/v1/itineraries/open-index",
-  "record_count": 119,
+  "record_count": 111,
   "destinations": [
     "Amsterdam",
     "Barichara",
     "Berlin",
     "Bogotá",
     "Buenos Aires",
-    "Cairo",
     "Coffee Triangle",
     "Dortmund",
     "Kyoto",
@@ -22,18 +21,17 @@
     "Paris",
     "Rome",
     "Shenzhen",
-    "Sydney",
     "Tokyo",
     "Venice",
     "Vienna",
     "Villa de Leyva"
   ],
-  "multi_destination_count": 14,
+  "multi_destination_count": 2,
   "languages": [
     "en",
     "es",
     "pt"
   ],
-  "content_sha256": "7ebed3ecbd5086f6",
-  "updated_at_utc": "2026-12-20T18:59:56Z"
+  "content_sha256": "4dac29dcd56fc733",
+  "updated_at_utc": "2026-12-27T19:23:03Z"
 }
